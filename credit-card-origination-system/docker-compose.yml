@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: credit-card-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-credit_card_db}
+      POSTGRES_USER: ${DB_USERNAME:-creditcard_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-creditcard_pass}
+    ports:
+      - "5442:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-creditcard_user} -d ${DB_NAME:-credit_card_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: credit-card-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-credit_card_db}
+      DB_USERNAME: ${DB_USERNAME:-creditcard_user}
+      DB_PASSWORD: ${DB_PASSWORD:-creditcard_pass}
+    ports:
+      - "8092:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    name: credit_card_postgres_data

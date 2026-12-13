@@ -1,0 +1,1183 @@
+# PROJECT: AUTOMATED CREDIT CARD ORIGINATION SYSTEM
+
+Act as a Senior Java Backend Architect and Full-Stack Backend Developer. Build a complete, production-style **Automated Credit Card Origination System** strictly according to the requirements below.
+
+The application must be fully functional, properly structured, secure, testable, and ready for a hackathon demonstration.
+
+Do not provide only sample code, pseudocode, incomplete implementations, or explanations. Generate the complete working backend project with all required files.
+
+---
+
+# 1. PROJECT OBJECTIVE
+
+Develop a secure and automated Credit Card Origination System using Java and Spring Boot.
+
+The system must allow customers to:
+
+1. Submit a credit card application.
+2. Have their eligibility automatically assessed using predefined business rules.
+3. Receive an instant approval or rejection decision.
+4. Automatically receive a virtual credit card if approved.
+5. Activate their virtual credit card by setting a four-digit PIN.
+
+The system must persist application and card information in PostgreSQL.
+
+This is a **backend-only REST API application**. Do not build a frontend.
+
+---
+
+# 2. STRICT TECHNOLOGY STACK
+
+Use only the following technologies:
+
+| Component | Technology |
+|---|---|
+| Programming language | Java 21 |
+| Backend framework | Spring Boot 3.x |
+| Build tool | Maven |
+| Database | PostgreSQL 16 |
+| ORM | Hibernate |
+| Persistence | Spring Data JPA |
+| API architecture | REST APIs |
+| Validation | Jakarta Bean Validation |
+| Password/PIN hashing | BCrypt |
+| API documentation | Swagger / OpenAPI |
+| Unit testing | JUnit 5 |
+| Mocking | Mockito |
+| Containerization | Docker |
+| Container orchestration | Docker Compose |
+
+Do not replace these technologies.
+
+Strictly avoid:
+- Node.js or Express.js.
+- Python.
+- MongoDB.
+- MySQL.
+- Firebase or Supabase.
+- React, Angular, Vue, or any frontend framework.
+- In-memory databases as the production database.
+- Plain JDBC instead of Spring Data JPA.
+- Plain-text PIN storage.
+- Unnecessary microservices.
+
+Use a single Spring Boot application with a clean layered architecture.
+
+---
+
+# 3. PORT CONFIGURATION — IMPORTANT
+
+Use these exact ports throughout the entire project.
+
+| Component | Host port | Container port |
+|---|---:|---:|
+| Spring Boot backend | 8092 | 8080 |
+| PostgreSQL database | 5442 | 5432 |
+
+Project database configuration:
+
+- Database name: `credit_card_db`
+- Database username: `creditcard_user`
+- Database password: `creditcard_pass`
+- PostgreSQL container name: `credit-card-postgres`
+- Backend container name: `credit-card-backend`
+
+Important Docker networking rules:
+
+1. When the backend runs inside Docker Compose, it must connect to PostgreSQL using the database service hostname and internal port:
+
+   `jdbc:postgresql://postgres:5432/credit_card_db`
+
+2. When the backend runs directly on the Windows host machine, it must connect using:
+
+   `jdbc:postgresql://localhost:5442/credit_card_db`
+
+3. Docker port mapping for the backend must be:
+
+   `8092:8080`
+
+4. Docker port mapping for PostgreSQL must be:
+
+   `5442:5432`
+
+5. The Spring Boot application must listen on internal container port `8080` when running through Docker Compose.
+
+6. When running Spring Boot directly on Windows, use `SERVER_PORT=8092` so that the backend is accessible at `http://localhost:8092`.
+
+7. Do not confuse the host ports with the internal container ports.
+
+8. Keep all port configurations consistent across application.properties, Docker Compose, Dockerfile, README, and testing instructions.
+
+---
+
+# 4. PROJECT PACKAGE AND FOLDER STRUCTURE
+
+Use this base package:
+
+`com.creditcard.origination`
+
+Create the following structure:
+
+credit-card-origination-system/
+
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/
+│   │   │       └── creditcard/
+│   │   │           └── origination/
+│   │   │               ├── CreditCardOriginationApplication.java
+│   │   │               │
+│   │   │               ├── controller/
+│   │   │               │   ├── ApplicationController.java
+│   │   │               │   └── VirtualCardController.java
+│   │   │               │
+│   │   │               ├── service/
+│   │   │               │   ├── ApplicationService.java
+│   │   │               │   ├── EligibilityService.java
+│   │   │               │   ├── VirtualCardService.java
+│   │   │               │   └── CardGeneratorService.java
+│   │   │               │
+│   │   │               ├── repository/
+│   │   │               │   ├── ApplicationRepository.java
+│   │   │               │   └── VirtualCardRepository.java
+│   │   │               │
+│   │   │               ├── entity/
+│   │   │               │   ├── Application.java
+│   │   │               │   └── VirtualCard.java
+│   │   │               │
+│   │   │               ├── dto/
+│   │   │               │   ├── ApplicationRequest.java
+│   │   │               │   ├── ApplicationResponse.java
+│   │   │               │   ├── VirtualCardResponse.java
+│   │   │               │   ├── CardActivationRequest.java
+│   │   │               │   └── ApiResponse.java
+│   │   │               │
+│   │   │               ├── enums/
+│   │   │               │   ├── ApplicationStatus.java
+│   │   │               │   └── CardTier.java
+│   │   │               │
+│   │   │               ├── exception/
+│   │   │               │   ├── GlobalExceptionHandler.java
+│   │   │               │   ├── DuplicateApplicationException.java
+│   │   │               │   ├── ResourceNotFoundException.java
+│   │   │               │   └── InvalidActivationException.java
+│   │   │               │
+│   │   │               ├── config/
+│   │   │               │   ├── SecurityConfig.java
+│   │   │               │   └── OpenApiConfig.java
+│   │   │               │
+│   │   │               └── util/
+│   │   │                   └── CardNumberValidator.java
+│   │   │
+│   │   └── resources/
+│   │       └── application.properties
+│   │
+│   └── test/
+│       └── java/
+│           └── com/
+│               └── creditcard/
+│                   └── origination/
+│                       ├── service/
+│                       │   ├── EligibilityServiceTest.java
+│                       │   ├── ApplicationServiceTest.java
+│                       │   └── VirtualCardServiceTest.java
+│                       │
+│                       └── controller/
+│                           └── ApplicationControllerTest.java
+│
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── .gitignore
+├── pom.xml
+└── README.md
+
+You may add additional classes if genuinely required, but do not remove or unnecessarily combine the core layers.
+
+---
+
+# 5. DATABASE DESIGN
+
+Use PostgreSQL and Hibernate through Spring Data JPA.
+
+Create two main database entities.
+
+## Entity 1: Application
+
+Table name: `applications`
+
+Fields:
+
+| Field | Data type | Description |
+|---|---|---|
+| id | Long | Primary key |
+| applicantName | String | Applicant's full name |
+| email | String | Applicant email |
+| nationalId | String | Unique national identification number |
+| annualIncome | BigDecimal | Annual income |
+| creditScore | Integer | Credit score |
+| status | Enum | PENDING, APPROVED, REJECTED |
+| rejectionReason | String | Reason for rejection |
+| createdAt | LocalDateTime | Application creation time |
+
+Requirements:
+
+- Use `@Entity` and `@Table`.
+- Use `@Id` and `@GeneratedValue`.
+- Use appropriate column constraints.
+- National ID must have a database-level uniqueness constraint.
+- Use `BigDecimal` for monetary values.
+- Use an enum for application status.
+- Automatically populate the creation timestamp.
+- Do not store application data in static Java collections.
+
+## Entity 2: VirtualCard
+
+Table name: `virtual_cards`
+
+Fields:
+
+| Field | Data type | Description |
+|---|---|---|
+| id | Long | Primary key |
+| application | Application | Foreign key relationship |
+| cardNumber | String | 16-digit card number |
+| expiryDate | LocalDate | Card expiry date |
+| cvv | String | 3-digit CVV |
+| cardTier | Enum | STANDARD or PREMIUM |
+| creditLimit | BigDecimal | Assigned credit limit |
+| pinHash | String | BCrypt-hashed PIN |
+| isActive | Boolean | Activation status |
+| createdAt | LocalDateTime | Card creation time |
+
+Requirements:
+
+- Use `@Entity` and `@Table`.
+- Establish a one-to-one relationship between Application and VirtualCard.
+- Use `@OneToOne` and `@JoinColumn`.
+- Ensure one application cannot generate multiple cards.
+- Store PIN only as a BCrypt hash.
+- Never store the PIN in plain text.
+- Use `BigDecimal` for credit limits.
+- Store card numbers as strings to preserve leading zeros.
+- Ensure card numbers are unique.
+- Ensure only approved applications can have virtual cards.
+
+Important security requirement:
+
+Do not expose the stored PIN hash in API responses.
+
+Do not return CVV or PIN hash in ordinary card retrieval or application responses. If the hackathon requires returning CVV at card issuance, make it a one-time issuance response and never persist or expose it through later retrieval APIs. Prefer generating CVV only for the issuance response and not storing it in the database.
+
+---
+
+# 6. ENUMS
+
+Create the following enums.
+
+## ApplicationStatus
+
+- PENDING
+- APPROVED
+- REJECTED
+
+## CardTier
+
+- STANDARD
+- PREMIUM
+
+Use these enums consistently in entities, DTOs, services, and API responses.
+
+---
+
+# 7. APPLICATION API
+
+Implement:
+
+`POST /api/applications`
+
+This endpoint accepts a new credit card application.
+
+## Request JSON
+
+{
+  "applicantName": "Rahul Kumar",
+  "email": "rahul@example.com",
+  "nationalId": "123456789012",
+  "annualIncome": 65000,
+  "creditScore": 720
+}
+
+## Bean Validation
+
+Use Jakarta Bean Validation annotations.
+
+Requirements:
+
+- applicantName: Not blank.
+- email: Valid email format and not blank.
+- nationalId: Not blank and validate the expected identification format without assuming an unsupported government-specific format.
+- annualIncome: Must be positive.
+- creditScore: Must be between 300 and 850.
+
+Use appropriate annotations such as:
+
+- `@NotBlank`
+- `@Email`
+- `@Positive`
+- `@Min`
+- `@Max`
+- `@Valid`
+
+Invalid input must return HTTP 400 with a meaningful error message.
+
+## Application eligibility business rules
+
+Implement the following exact rules:
+
+An applicant is eligible only if:
+
+- Credit score is at least 600.
+- Annual income is at least 20,000.
+
+If either condition fails, reject the application.
+
+### Rejection conditions
+
+Condition 1:
+
+Credit score below 600.
+
+Rejection reason:
+
+`Credit score is below the minimum required score of 600.`
+
+Condition 2:
+
+Annual income below 20,000.
+
+Rejection reason:
+
+`Annual income is below the minimum required income of 20000.`
+
+If both conditions fail, return a clear message explaining both reasons.
+
+### Approval conditions
+
+If:
+
+- Credit score is greater than or equal to 600.
+- Annual income is greater than or equal to 20,000.
+
+Then:
+
+1. Set application status to APPROVED.
+2. Save the application in PostgreSQL.
+3. Automatically generate a virtual card.
+4. Save the virtual card in PostgreSQL.
+5. Return the application and card issuance details.
+
+### Rejection behavior
+
+If the applicant is not eligible:
+
+1. Set application status to REJECTED.
+2. Save the application in PostgreSQL.
+3. Do not generate a virtual card.
+4. Return the rejection reason.
+5. Return a clear application response.
+
+Both approved and rejected applications must be persisted.
+
+Use appropriate HTTP status codes and response messages. A valid application that is rejected by business rules can return HTTP 201 because the application resource was successfully created.
+
+---
+
+# 8. DUPLICATE APPLICATION PREVENTION
+
+Before creating an application, check whether an approved application already exists for the same nationalId.
+
+If an approved application already exists:
+
+- Do not create another application.
+- Do not generate another card.
+- Return HTTP 409 Conflict.
+- Return a meaningful error message:
+
+`An approved credit card application already exists for this national ID.`
+
+Implement the check in the service layer.
+
+Also enforce database uniqueness for nationalId.
+
+Handle database uniqueness violations safely so concurrent requests cannot bypass duplicate prevention.
+
+Do not expose database exception stack traces to API clients.
+
+---
+
+# 9. AUTOMATIC VIRTUAL CARD GENERATION
+
+Create a dedicated `CardGeneratorService`.
+
+When an application is approved, automatically generate a virtual card.
+
+## Card generation rules
+
+### Card number
+
+- Must contain exactly 16 digits.
+- Use `SecureRandom`.
+- Must be unique.
+- Must be stored as String.
+- Do not use predictable random generation.
+- Handle uniqueness conflicts safely.
+
+### CVV
+
+- Must contain exactly 3 digits.
+- Preserve leading zeros.
+- Use `SecureRandom`.
+- Never log CVV.
+- Prefer not to persist CVV in the database.
+
+### Expiry date
+
+- Set the expiry date three years from card issuance.
+- Use `LocalDate`.
+
+### Card tier and credit limit
+
+Implement these exact business rules:
+
+| Annual income | Card tier | Credit limit |
+|---|---|---:|
+| Below 80,000 | STANDARD | 3,000 |
+| 80,000 or above | PREMIUM | 10,000 |
+
+Examples:
+
+- Income 50,000 → STANDARD → 3,000.
+- Income 79,999 → STANDARD → 3,000.
+- Income 80,000 → PREMIUM → 10,000.
+- Income 100,000 → PREMIUM → 10,000.
+
+Use `BigDecimal` for the credit limit.
+
+### Card activation status
+
+When a new virtual card is generated:
+
+`isActive = false`
+
+The card must remain inactive until the customer activates it.
+
+---
+
+# 10. CARD ACTIVATION API
+
+Implement:
+
+`POST /api/cards/{cardId}/activate`
+
+This endpoint activates an issued virtual card.
+
+## Request JSON
+
+{
+  "pin": "1234"
+}
+
+## Validation rules
+
+- PIN must contain exactly four digits.
+- PIN must not contain letters or special characters.
+- Validate using an appropriate regular expression.
+- Invalid PIN must return HTTP 400.
+- Card ID must exist.
+- A card must not be activated twice.
+- Only an inactive card can be activated.
+
+## Activation process
+
+1. Receive cardId from the URL.
+2. Receive the four-digit PIN from the request body.
+3. Validate the PIN.
+4. Find the virtual card using its ID.
+5. If card does not exist, return HTTP 404.
+6. If card is already active, return HTTP 409.
+7. Hash the PIN using BCryptPasswordEncoder.
+8. Store only the hashed PIN.
+9. Set `isActive = true`.
+10. Save the updated card in PostgreSQL.
+11. Return HTTP 200 with a success response.
+
+Never return the plain PIN or hashed PIN in the API response.
+
+Use `@Transactional` where appropriate.
+
+---
+
+# 11. API RESPONSE STRUCTURE
+
+Create a reusable generic `ApiResponse` DTO.
+
+Use a consistent response structure across APIs.
+
+Example:
+
+{
+  "success": true,
+  "message": "Application approved and virtual card generated successfully.",
+  "data": {
+    "applicationId": 1,
+    "applicantName": "Rahul Kumar",
+    "status": "APPROVED",
+    "card": {
+      "cardId": 1,
+      "cardNumber": "1234567890123456",
+      "cardTier": "STANDARD",
+      "creditLimit": 3000,
+      "expiryDate": "2029-12-13",
+      "active": false
+    }
+  },
+  "timestamp": "2026-12-13T12:00:00"
+}
+
+Use actual generated values in real responses.
+
+For rejected applications, return:
+
+{
+  "success": true,
+  "message": "Application rejected.",
+  "data": {
+    "applicationId": 2,
+    "applicantName": "Rahul Kumar",
+    "status": "REJECTED",
+    "rejectionReason": "Credit score is below the minimum required score of 600."
+  },
+  "timestamp": "2026-12-13T12:00:00"
+}
+
+For errors, return:
+
+{
+  "success": false,
+  "message": "Meaningful error message",
+  "data": null,
+  "timestamp": "2026-12-13T12:00:00"
+}
+
+Use DTOs instead of returning JPA entities directly.
+
+Do not expose sensitive fields.
+
+---
+
+# 12. CONTROLLER LAYER
+
+Create:
+
+## ApplicationController
+
+Responsibilities:
+
+- Handle incoming application REST requests.
+- Accept ApplicationRequest DTO.
+- Validate incoming request.
+- Call ApplicationService.
+- Return appropriate HTTP responses.
+
+Endpoint:
+
+`POST /api/applications`
+
+## VirtualCardController
+
+Responsibilities:
+
+- Handle card activation requests.
+- Accept cardId and CardActivationRequest DTO.
+- Call VirtualCardService.
+- Return appropriate HTTP responses.
+
+Endpoint:
+
+`POST /api/cards/{cardId}/activate`
+
+Controllers must contain only request-handling logic.
+
+Do not implement business rules directly inside controllers.
+
+---
+
+# 13. SERVICE LAYER
+
+Create separate service classes.
+
+## ApplicationService
+
+Responsibilities:
+
+- Check duplicate approved applications.
+- Create and save applications.
+- Call EligibilityService.
+- Approve or reject applications.
+- Generate a virtual card for approved applications.
+- Return appropriate DTO responses.
+- Handle transaction management.
+
+## EligibilityService
+
+Responsibilities:
+
+- Evaluate credit score.
+- Evaluate annual income.
+- Return eligibility decision.
+- Return meaningful rejection reasons.
+- Determine card tier and credit limit based on income.
+
+Keep eligibility rules in this dedicated service.
+
+## VirtualCardService
+
+Responsibilities:
+
+- Create virtual cards.
+- Activate cards.
+- Validate card existence.
+- Prevent duplicate activation.
+- Hash PIN using BCrypt.
+- Persist card updates.
+
+## CardGeneratorService
+
+Responsibilities:
+
+- Generate secure 16-digit card numbers.
+- Generate secure 3-digit CVV for issuance.
+- Generate expiry date.
+- Determine card details where appropriate.
+- Prevent predictable card number generation.
+
+---
+
+# 14. REPOSITORY LAYER
+
+Create:
+
+## ApplicationRepository
+
+Extend `JpaRepository<Application, Long>`.
+
+Implement methods needed to:
+
+- Check whether an approved application exists for a nationalId.
+- Find applications by ID.
+- Persist application records.
+
+## VirtualCardRepository
+
+Extend `JpaRepository<VirtualCard, Long>`.
+
+Implement methods needed to:
+
+- Find a virtual card by ID.
+- Check card number uniqueness.
+- Find a card by its application.
+- Persist card records.
+
+Use Spring Data JPA derived query methods where suitable.
+
+Do not write unnecessary SQL.
+
+---
+
+# 15. EXCEPTION HANDLING
+
+Implement a centralized `GlobalExceptionHandler` using `@RestControllerAdvice`.
+
+Handle:
+
+- MethodArgumentNotValidException.
+- ConstraintViolationException.
+- DuplicateApplicationException.
+- ResourceNotFoundException.
+- InvalidActivationException.
+- DataIntegrityViolationException.
+- General unexpected exceptions.
+
+Return meaningful HTTP status codes:
+
+| Situation | HTTP status |
+|---|---:|
+| Application created | 201 |
+| Card activated | 200 |
+| Invalid request | 400 |
+| Resource not found | 404 |
+| Duplicate approved application | 409 |
+| Unexpected server error | 500 |
+
+Do not return internal stack traces, SQL queries, or sensitive implementation details to clients.
+
+For validation errors, return field names and meaningful messages.
+
+---
+
+# 16. SECURITY REQUIREMENTS
+
+Implement secure PIN handling using Spring Security's BCryptPasswordEncoder.
+
+Requirements:
+
+- Never store PINs in plain text.
+- Never return PIN hashes.
+- Never log PINs or CVVs.
+- Use SecureRandom for card number and CVV generation.
+- Validate all incoming data.
+- Use DTOs to prevent exposing internal entity fields.
+- Prevent unauthorized modification of card or application data through request binding.
+- Do not expose database credentials in source code beyond local development defaults.
+- Support environment variables for sensitive configuration.
+
+For this hackathon version, do not introduce unnecessary JWT authentication or user registration unless explicitly required by the problem statement.
+
+Configure Spring Security so the required REST endpoints and Swagger UI are accessible for Postman testing.
+
+Keep security configuration clean and explain the development-only access policy in the README.
+
+Do not disable security protections globally without documenting the reason.
+
+---
+
+# 17. SWAGGER / OPENAPI DOCUMENTATION
+
+Integrate Springdoc OpenAPI.
+
+Swagger UI must be accessible at:
+
+`http://localhost:8092/swagger-ui.html`
+
+Document the following endpoints:
+
+1. POST `/api/applications`
+2. POST `/api/cards/{cardId}/activate`
+
+For each endpoint, include:
+
+- Description.
+- Request body.
+- Required fields.
+- Validation constraints.
+- Success response.
+- Error responses.
+- Example JSON.
+
+Organize endpoints using meaningful tags:
+
+- Credit Card Applications
+- Virtual Cards
+
+Swagger must work after the backend starts.
+
+---
+
+# 18. DATABASE CONFIGURATION
+
+Create `application.properties`.
+
+Use environment-variable-based configuration.
+
+Example:
+
+```properties
+spring.application.name=credit-card-origination-system
+
+server.port=${SERVER_PORT:8080}
+
+spring.datasource.url=${DB_URL:jdbc:postgresql://localhost:5442/credit_card_db}
+spring.datasource.username=${DB_USERNAME:creditcard_user}
+spring.datasource.password=${DB_PASSWORD:creditcard_pass}
+
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
+
+springdoc.api-docs.path=/v3/api-docs
+springdoc.swagger-ui.path=/swagger-ui.html
+```
+
+Important:
+
+- When running locally on Windows, set `SERVER_PORT=8092`.
+- When running inside Docker, set `SERVER_PORT=8080`.
+- When running locally on Windows, use `DB_URL=jdbc:postgresql://localhost:5442/credit_card_db`.
+- When running inside Docker Compose, use `DB_URL=jdbc:postgresql://postgres:5432/credit_card_db`.
+- Do not hardcode localhost in the Docker backend database connection.
+- Use environment variables for credentials and connection configuration.
+
+Use Hibernate schema management appropriately for the hackathon implementation. Do not use an in-memory database.
+
+---
+
+# 19. DOCKER CONFIGURATION
+
+Create a working Dockerfile and docker-compose.yml.
+
+## Dockerfile
+
+Requirements:
+
+- Use a suitable Java 21 runtime/build image.
+- Build the Maven application.
+- Run the generated Spring Boot JAR.
+- Expose internal port 8080.
+- Use a clean and efficient multi-stage build if practical.
+
+## docker-compose.yml
+
+Create two services:
+
+1. postgres
+2. backend
+
+### PostgreSQL service
+
+Use:
+
+`postgres:16-alpine`
+
+Configure:
+
+- Database: `credit_card_db`
+- Username: `creditcard_user`
+- Password: `creditcard_pass`
+- Container name: `credit-card-postgres`
+- Host port: `5442`
+- Container port: `5432`
+- Persistent named volume.
+- PostgreSQL health check.
+
+Port mapping:
+
+`5442:5432`
+
+### Backend service
+
+Configure:
+
+- Container name: `credit-card-backend`
+- Host port: `8092`
+- Container port: `8080`
+- Spring Boot internal port: `8080`
+- Database URL: `jdbc:postgresql://postgres:5432/credit_card_db`
+- Database username and password through environment variables.
+- Depend on PostgreSQL with a healthy-service condition.
+- Restart policy where appropriate.
+
+Port mapping:
+
+`8092:8080`
+
+The backend must wait for PostgreSQL to become healthy before starting.
+
+Make sure the Docker Compose configuration works without requiring manual database setup.
+
+Use a persistent PostgreSQL volume so data is not lost when containers restart.
+
+---
+
+# 20. UNIT TESTING
+
+Use JUnit 5 and Mockito.
+
+Write meaningful unit tests for the service layer.
+
+## EligibilityServiceTest
+
+Test these scenarios:
+
+1. Credit score below 600 → rejected.
+2. Credit score exactly 600 → eligible if income qualifies.
+3. Annual income below 20,000 → rejected.
+4. Annual income exactly 20,000 → eligible if score qualifies.
+5. Both eligibility conditions fail → rejection reasons include both.
+6. Income below 80,000 → STANDARD card.
+7. Income exactly 80,000 → PREMIUM card.
+8. Income above 80,000 → PREMIUM card.
+
+## ApplicationServiceTest
+
+Test:
+
+1. Eligible applicant → application approved.
+2. Ineligible applicant → application rejected.
+3. Approved application → virtual card generated.
+4. Rejected application → no virtual card generated.
+5. Existing approved nationalId → duplicate exception.
+6. Application is saved correctly.
+
+## VirtualCardServiceTest
+
+Test:
+
+1. Valid PIN → successful activation.
+2. Invalid PIN → validation failure.
+3. Non-existing card → not-found exception.
+4. Already active card → conflict exception.
+5. PIN is stored as BCrypt hash.
+6. Plain-text PIN is never stored.
+
+## Controller testing
+
+Add controller tests where appropriate using Spring Boot testing tools and MockMvc.
+
+Use Mockito to mock service dependencies in controller unit tests.
+
+Tests must be executable using:
+
+`mvn test`
+
+Do not write meaningless tests that only assert non-null values.
+
+---
+
+# 21. MAVEN DEPENDENCIES
+
+Create a complete `pom.xml` with compatible versions for Spring Boot 3.x and Java 21.
+
+Include:
+
+- spring-boot-starter-web
+- spring-boot-starter-data-jpa
+- spring-boot-starter-validation
+- spring-boot-starter-security
+- postgresql
+- springdoc-openapi-starter-webmvc-ui
+- spring-boot-starter-test
+- Mockito support through Spring Boot testing dependencies
+- BCrypt support through Spring Security
+
+Use correct dependency scopes.
+
+Ensure the project compiles and tests successfully.
+
+Do not include unnecessary dependencies.
+
+---
+
+# 22. README DOCUMENTATION
+
+Create a detailed README.md.
+
+Include:
+
+1. Project overview.
+2. Main features.
+3. Technology stack.
+4. Architecture and package structure.
+5. Database schema overview.
+6. Eligibility rules.
+7. Card tier and credit limit rules.
+8. API endpoints.
+9. Example request and response JSON.
+10. Validation and error handling.
+11. Security implementation.
+12. Unit testing instructions.
+13. Docker setup.
+14. Local Windows execution instructions.
+15. Swagger URL.
+16. Postman testing instructions.
+
+Clearly document these URLs:
+
+Backend base URL:
+
+`http://localhost:8092`
+
+Swagger UI:
+
+`http://localhost:8092/swagger-ui.html`
+
+PostgreSQL host connection:
+
+`localhost:5442`
+
+Database:
+
+`credit_card_db`
+
+Explain how to start the application using Docker Compose:
+
+```powershell
+docker compose up --build
+```
+
+Explain how to stop containers:
+
+```powershell
+docker compose down
+```
+
+Explain how to stop containers without deleting persistent database data.
+
+Do not instruct users to delete volumes unless explicitly required.
+
+---
+
+# 23. IMPLEMENTATION QUALITY RULES
+
+Follow these rules throughout development:
+
+1. Use clean layered architecture.
+2. Keep controllers thin.
+3. Keep business rules in service classes.
+4. Use repositories for database access.
+5. Use DTOs for request and response objects.
+6. Use Jakarta Bean Validation.
+7. Use meaningful exception classes.
+8. Use centralized exception handling.
+9. Use proper HTTP status codes.
+10. Use `BigDecimal` for monetary values.
+11. Use `SecureRandom` for sensitive random values.
+12. Use BCrypt for PIN hashing.
+13. Use `@Transactional` for multi-step database operations.
+14. Prevent duplicate applications.
+15. Prevent multiple cards for one application.
+16. Do not create cards for rejected applications.
+17. Do not expose internal entity objects directly.
+18. Do not expose PIN hashes or sensitive information.
+19. Do not use hardcoded static application data.
+20. Do not use an in-memory database.
+21. Do not introduce unnecessary technologies.
+22. Ensure all generated code is compatible with Java 21 and Spring Boot 3.x.
+23. Ensure all imports, constructors, annotations, and dependencies are correct.
+24. Ensure the complete project builds without compilation errors.
+25. Ensure Docker Compose networking and ports are correct.
+
+---
+
+# 24. FINAL VERIFICATION CHECKLIST
+
+Before declaring the project complete, verify every item below.
+
+## Application functionality
+
+- [ ] Customer can submit a credit card application.
+- [ ] Request validation works.
+- [ ] Credit score eligibility rule works.
+- [ ] Annual income eligibility rule works.
+- [ ] Eligible applications are approved.
+- [ ] Ineligible applications are rejected.
+- [ ] Rejected applications are saved.
+- [ ] Approved applications are saved.
+- [ ] Duplicate approved applications are prevented.
+- [ ] Virtual cards are generated automatically for approved applications.
+- [ ] Card numbers contain exactly 16 digits.
+- [ ] CVV contains exactly 3 digits and is not persisted.
+- [ ] Expiry date is three years from issuance.
+- [ ] STANDARD card limit is 3,000.
+- [ ] PREMIUM card limit is 10,000.
+- [ ] New cards are inactive.
+- [ ] Valid PIN activates a card.
+- [ ] PIN is stored using BCrypt.
+- [ ] Invalid PIN is rejected.
+- [ ] Already activated cards cannot be activated again.
+
+## Database
+
+- [ ] PostgreSQL connection works.
+- [ ] Applications table is created.
+- [ ] Virtual cards table is created.
+- [ ] Foreign key relationship works.
+- [ ] Data persists after container restart.
+- [ ] Database uses host port 5442.
+
+## API
+
+- [ ] Application API works.
+- [ ] Card activation API works.
+- [ ] HTTP status codes are correct.
+- [ ] Error responses are consistent.
+- [ ] Swagger UI works.
+
+## Testing
+
+- [ ] Maven build succeeds.
+- [ ] JUnit tests execute.
+- [ ] Mockito-based service tests pass.
+- [ ] Eligibility scenarios are covered.
+- [ ] Duplicate prevention is tested.
+- [ ] Card tier allocation is tested.
+- [ ] PIN activation is tested.
+
+## Docker
+
+- [ ] PostgreSQL container starts.
+- [ ] Backend container starts.
+- [ ] Backend connects to PostgreSQL using the Compose service hostname.
+- [ ] Backend is accessible through host port 8092.
+- [ ] PostgreSQL is accessible through host port 5442.
+- [ ] Docker Compose builds successfully.
+
+---
+
+# 25. FINAL INSTRUCTIONS TO GOOGLE AI STUDIO
+
+Build the entire backend project now.
+
+Do not skip any required class, file, dependency, configuration, or test.
+
+Do not provide an incomplete skeleton.
+
+Do not replace the specified technology stack.
+
+Do not create a frontend.
+
+Do not change the business rules.
+
+Do not change the ports.
+
+The final project must use:
+
+- Java 21
+- Spring Boot 3.x
+- PostgreSQL 16
+- Spring Data JPA
+- Hibernate
+- Maven
+- REST APIs
+- Jakarta Bean Validation
+- BCrypt
+- Swagger/OpenAPI
+- JUnit 5
+- Mockito
+- Docker and Docker Compose
+
+The final port configuration must remain:
+
+- Backend host port: **8092**
+- Backend container port: **8080**
+- PostgreSQL host port: **5442**
+- PostgreSQL container port: **5432**
+
+Generate the complete working source code and all configuration files.
+
+After generation, provide:
+
+1. Complete folder structure.
+2. All generated source files.
+3. Instructions to run the project locally on Windows.
+4. Instructions to run using Docker Compose.
+5. Instructions to test all APIs using Postman.
+6. Swagger URL.
+7. Instructions to execute JUnit tests.
+8. A final report confirming which requirements have been implemented and tested.
+
+Do not claim that something works unless it has actually been verified.

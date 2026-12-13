@@ -1,0 +1,6 @@
+{
+  "name": "Credit Card Origination System",
+  "description": "Automated Credit Card Origination System REST API built with Java 21, Spring Boot 3, PostgreSQL 16, and Docker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
